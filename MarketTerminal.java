@@ -11,11 +11,13 @@ public class MarketTerminal {
     private final MarketDataManager dataManager;
     private final MarketAnalyzer analyzer;
     private final Set<String> watchlist;
+    private final AIStockAnalyst aiStockAnalyst;
 
     public MarketTerminal() {
         dataManager = new MarketDataManager();
         analyzer = new MarketAnalyzer();
         watchlist = new LinkedHashSet<>();
+        aiStockAnalyst = new AIStockAnalyst();
     }
 
     public void run() {
@@ -24,7 +26,7 @@ public class MarketTerminal {
 
         while (running) {
             printMenu();
-            System.out.print("Choose an option (1-10): ");
+            System.out.print("Choose an option (1-11): ");
             String choice = input.nextLine().trim();
 
             if (choice.equals("1")) {
@@ -46,6 +48,8 @@ public class MarketTerminal {
             } else if (choice.equals("9")) {
                 manageWatchlist(input);
             } else if (choice.equals("10")) {
+                aiStockAnalyst(input);
+            } else if (choice.equals("11")) {
                 running = false;
                 System.out.println("Thanks for visiting the Mini Market Terminal!");
             } else {
@@ -69,7 +73,8 @@ public class MarketTerminal {
         System.out.println("7. Compare stocks over a period");
         System.out.println("8. View watchlist");
         System.out.println("9. Manage watchlist");
-        System.out.println("10. Exit");
+        System.out.println("10. AI Stock Analyst");
+        System.out.println("11. Exit");
         System.out.println("------------------------------------------");
     }
 
@@ -418,6 +423,99 @@ public class MarketTerminal {
         for (Price price : prices) {
             System.out.printf("%s: Open=%.2f, High=%.2f, Low=%.2f, Close=%.2f, Volume=%d%n",
                     price.getDate(), price.getOpen(), price.getHigh(), price.getLow(), price.getClose(), price.getVolume());
+        }
+    }
+
+    private void aiStockAnalyst(Scanner input) {
+
+        System.out.println("\n--- AI STOCK ANALYST ---");
+
+        System.out.print("Enter a ticker symbol: ");
+        String ticker = input.nextLine().trim().toUpperCase();
+
+        System.out.print("Start date (YYYY-MM-DD): ");
+        String startDate = input.nextLine().trim();
+
+        System.out.print("End date (YYYY-MM-DD): ");
+        String endDate = input.nextLine().trim();
+
+        if (startDate.compareTo(endDate) > 0) {
+            System.out.println("Invalid date range.");
+            return;
+        }
+
+        try {
+            ArrayList<Price> prices = dataManager.loadPrices(ticker);
+
+            if (prices.isEmpty()) {
+                System.out.println("No stock data available.");
+                return;
+            }
+
+            MarketAnalyzer.PeriodAnalysis results = analyzer.analyzePeriod(prices, startDate, endDate);
+
+            if (results == null) {
+                System.out.println("No data found for that period.");
+                return;
+            }
+
+            ArrayList<Price> periodPrices = analyzer.filterAndSortPrices(prices, startDate, endDate, 1);
+
+            Price bestDay = periodPrices.get(0);
+            Price worstDay = periodPrices.get(0);
+
+            for (Price price : periodPrices) {
+
+                if (price.getPercentChange() > bestDay.getPercentChange()) {
+                    bestDay = price;
+                }
+
+                if (price.getPercentChange() < worstDay.getPercentChange()) {
+                    worstDay = price;
+                }
+            }
+
+            String statistics = String.format(
+                "Ticker: %s%n" +
+                "Period: %s to %s%n" +
+                "Period Return: %.2f%%%n" +
+                "Average Price: $%.2f%n" +
+                "Highest Price: $%.2f%n" +
+                "Lowest Price: $%.2f%n" +
+                "Average Volume: %.0f%n" +
+                "Best Trading Day: %s (%.2f%%)%n" +
+                "Worst Trading Day: %s (%.2f%%)",
+
+                ticker,
+                periodPrices.get(0).getDate(),
+                periodPrices.get(periodPrices.size() - 1).getDate(),
+                results.getPeriodReturn(),
+                results.getAveragePrice(),
+                results.getHighestPrice(),
+                results.getLowestPrice(),
+                results.getAverageVolume(),
+                bestDay.getDate(),
+                bestDay.getPercentChange(),
+                worstDay.getDate(),
+                worstDay.getPercentChange()
+            );
+
+            System.out.println("\n--- CALCULATED STATISTICS ---");
+            System.out.println(statistics);
+
+            System.out.println("\nGenerating AI analysis...");
+
+            String analysis = aiStockAnalyst.generateAnalysis(ticker, statistics);
+
+            System.out.println("\n--- AI ANALYSIS ---");
+            System.out.println(analysis);
+
+        } catch (IOException e) {
+            System.out.println("Could not load stock data: " + e.getMessage());
+
+        } catch (Exception e) {
+            System.out.println("Could not generate AI analysis.");
+            System.out.println(e.getMessage());
         }
     }
 }
