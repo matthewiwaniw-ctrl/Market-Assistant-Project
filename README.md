@@ -10,12 +10,14 @@ For this project, all group members were responsible for various methods in the 
 
 ## Run
 
-From the project root, compile and launch the application:
+From the project root, set your OpenAI API key and launch the application with Maven:
 
 ```bash
-javac Main.java MarketTerminal.java MarketDataManager.java MarketAnalyzer.java Price.java
-java Main
+export OPENAI_API_KEY="your-api-key"
+mvn compile exec:java
 ```
+
+Menu option 10 (AI Stock Analyst) calculates stock statistics in Java and asks the OpenAI API to explain them. Option 11 (AI Stock Comparison) calculates statistics for multiple stocks in Java, then asks the AI to compare them. Both AI options require an internet connection and a valid `OPENAI_API_KEY`. The other menu options work with the local CSV data.
 
 The menu offers:
 
@@ -28,7 +30,9 @@ The menu offers:
 7. Compare at least two stocks over a selected date range. The comparison includes period return, average closing price, highest high, lowest low, and average volume.
 8. View the watchlist with each ticker's latest available local price and daily change.
 9. Add a stock to or remove a stock from the watchlist.
-10. Exit 
+10. AI Stock Analyst.
+11. AI Stock Comparison.
+12. Exit.
 
 The watchlist is kept for the current application run. Date inputs use `YYYY-MM-DD` and include both the start and end dates.
 

@@ -1,0 +1,10 @@
+AIStockComparator.class
+MarketDataManager.class
+Main.class
+MarketAnalyzer.class
+MarketAnalyzer$PeriodAnalysis.class
+MarketAnalyzer$MarketSummary.class
+MarketAnalyzer$StockAnalysis.class
+AIStockAnalyst.class
+Price.class
+MarketTerminal.class

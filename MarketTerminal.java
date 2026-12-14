@@ -12,12 +12,14 @@ public class MarketTerminal {
     private final MarketAnalyzer analyzer;
     private final Set<String> watchlist;
     private final AIStockAnalyst aiStockAnalyst;
+    private final AIStockComparator aiStockComparator;
 
     public MarketTerminal() {
         dataManager = new MarketDataManager();
         analyzer = new MarketAnalyzer();
         watchlist = new LinkedHashSet<>();
         aiStockAnalyst = new AIStockAnalyst();
+        aiStockComparator = new AIStockComparator();
     }
 
     public void run() {
@@ -26,7 +28,7 @@ public class MarketTerminal {
 
         while (running) {
             printMenu();
-            System.out.print("Choose an option (1-11): ");
+            System.out.print("Choose an option (1-12): ");
             String choice = input.nextLine().trim();
 
             if (choice.equals("1")) {
@@ -50,6 +52,8 @@ public class MarketTerminal {
             } else if (choice.equals("10")) {
                 aiStockAnalyst(input);
             } else if (choice.equals("11")) {
+                compareStocksForPeriod(input, true);
+            } else if (choice.equals("12")) {
                 running = false;
                 System.out.println("Thanks for visiting the Mini Market Terminal!");
             } else {
@@ -74,7 +78,8 @@ public class MarketTerminal {
         System.out.println("8. View watchlist");
         System.out.println("9. Manage watchlist");
         System.out.println("10. AI Stock Analyst");
-        System.out.println("11. Exit");
+        System.out.println("11. AI Stock Comparison");
+        System.out.println("12. Exit");
         System.out.println("------------------------------------------");
     }
 
@@ -155,6 +160,10 @@ public class MarketTerminal {
     }
 
     private void compareStocksForPeriod(Scanner input) {
+        compareStocksForPeriod(input, false);
+    }
+
+    private void compareStocksForPeriod(Scanner input, boolean includeAiAnalysis) {
         System.out.print("Enter at least two ticker symbols separated by commas: ");
         String[] tickerEntries = input.nextLine().split(",");
         ArrayList<String> tickers = new ArrayList<>();
@@ -198,7 +207,8 @@ public class MarketTerminal {
             return;
         }
 
-        System.out.println("\n--- PERIOD COMPARISON: " + startDate + " to " + endDate + " ---");
+        String heading = includeAiAnalysis ? "AI STOCK COMPARISON" : "PERIOD COMPARISON";
+        System.out.println("\n--- " + heading + ": " + startDate + " to " + endDate + " ---");
         System.out.printf("%-20s", "METRIC");
         for (String ticker : results.keySet()) {
             System.out.printf("%14s", ticker);
@@ -209,6 +219,33 @@ public class MarketTerminal {
         printPeriodMetric(results, "Highest Price", 3);
         printPeriodMetric(results, "Lowest Price", 4);
         printPeriodMetric(results, "Average Volume", 5);
+
+        if (includeAiAnalysis) {
+            StringBuilder statistics = new StringBuilder();
+            statistics.append("Period: ").append(startDate).append(" to ").append(endDate);
+            for (Map.Entry<String, MarketAnalyzer.PeriodAnalysis> entry : results.entrySet()) {
+                MarketAnalyzer.PeriodAnalysis result = entry.getValue();
+                statistics.append(String.format(
+                        "%n%nTicker: %s%nPeriod Return: %.2f%%%nAverage Price: $%.2f"
+                                + "%nHighest Price: $%.2f%nLowest Price: $%.2f"
+                                + "%nAverage Volume: %.0f",
+                        entry.getKey(),
+                        result.getPeriodReturn(),
+                        result.getAveragePrice(),
+                        result.getHighestPrice(),
+                        result.getLowestPrice(),
+                        result.getAverageVolume()));
+            }
+
+            try {
+                System.out.println("\nGenerating AI comparison...");
+                String analysis = aiStockComparator.generateComparison(statistics.toString());
+                System.out.println("\n--- AI COMPARISON ---");
+                System.out.println(analysis);
+            } catch (Exception e) {
+                System.out.println("Could not generate AI comparison: " + e.getMessage());
+            }
+        }
     }
 
     private void printPeriodMetric(Map<String, MarketAnalyzer.PeriodAnalysis> results,
@@ -433,22 +470,35 @@ public class MarketTerminal {
         System.out.print("Enter a ticker symbol: ");
         String ticker = input.nextLine().trim().toUpperCase();
 
-        System.out.print("Start date (YYYY-MM-DD): ");
-        String startDate = input.nextLine().trim();
-
-        System.out.print("End date (YYYY-MM-DD): ");
-        String endDate = input.nextLine().trim();
-
-        if (startDate.compareTo(endDate) > 0) {
-            System.out.println("Invalid date range.");
-            return;
-        }
-
         try {
             ArrayList<Price> prices = dataManager.loadPrices(ticker);
 
             if (prices.isEmpty()) {
                 System.out.println("No stock data available.");
+                return;
+            }
+
+            String earliestDate = prices.get(0).getDate();
+            String latestDate = earliestDate;
+            for (Price price : prices) {
+                if (price.getDate().compareTo(earliestDate) < 0) {
+                    earliestDate = price.getDate();
+                }
+                if (price.getDate().compareTo(latestDate) > 0) {
+                    latestDate = price.getDate();
+                }
+            }
+
+            System.out.println("Available date range for " + ticker + ": "
+                    + earliestDate + " to " + latestDate);
+            System.out.print("Start date (YYYY-MM-DD): ");
+            String startDate = input.nextLine().trim();
+
+            System.out.print("End date (YYYY-MM-DD): ");
+            String endDate = input.nextLine().trim();
+
+            if (startDate.compareTo(endDate) > 0) {
+                System.out.println("Invalid date range.");
                 return;
             }
 

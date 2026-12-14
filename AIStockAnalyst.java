@@ -3,6 +3,7 @@ import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.models.responses.Response;
 import com.openai.models.responses.ResponseCreateParams;
+import java.util.Collections;
 
 public class AIStockAnalyst {
 
@@ -31,16 +32,16 @@ public class AIStockAnalyst {
         ResponseCreateParams params =
                 ResponseCreateParams.builder()
                         .input(prompt)
-                        .model("gpt-6.2-astra")
+                        .model("gpt-4.1-mini")
                         .build();
 
         Response response = client.responses().create(params);
 
         StringBuilder analysis = new StringBuilder();
 
-        response.output().stream()
+        response.output().orElse(Collections.emptyList()).stream()
                 .flatMap(item -> item.message().stream())
-                .flatMap(message -> message.content().stream())
+                .flatMap(message -> message.content().orElse(Collections.emptyList()).stream())
                 .flatMap(content -> content.outputText().stream())
                 .forEach(outputText ->
                         analysis.append(outputText.text())
