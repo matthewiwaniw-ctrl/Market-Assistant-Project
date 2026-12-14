@@ -2,7 +2,7 @@
 
 The Mini Market Terminal is a Java command-line application that reads historical stock prices from CSV files in `Datasets/`.
 
-For this project, all group members were responsible for various methods in the Price class. In the main class, Matt and Aidan worked to extract data from the Market data_2025.zip file. As for the rest of the code in Main, each member worked to create a fully functional terminal for users. On top of this, Aidan was responsible for implementing most of the code that catches invalid inputs and returning error messages.
+For this project, all group members were responsible for various methods in the Price class. In the main class, Matt and Aidan worked to extract data from the Market data_2025.zip file. As for the rest of the code in Main, each member worked to create a fully functional terminal for users. On top of this, Aidan was responsible for implementing most of the code that catches invalid inputs and returning error messages. As for the AI integration into this project, Matt would create the AiStockAnalyst and pom.xml class, while Aidan would create the AiStockComparator class and ensured the ai was implemented properly.
 
 ## UML Class Diagram
 <img width="1536" height="816" alt="Market Assistant UML Class Diagram" src="https://github.com/user-attachments/assets/1eb625c2-3a0b-4eb7-94fd-0b46ed66e7d3" />
